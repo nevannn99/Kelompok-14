@@ -1,173 +1,120 @@
-# Proyek Algoritma Genetika: Optimasi Penjadwalan Kuliah (UTS)
+# Optimasi Penjadwalan Kuliah dengan Algoritma Genetika (Kelompok 14)
 
-## 📌 Deskripsi Proyek
+Proyek Algoritma Genetika (AG) untuk penjadwalan kuliah otomatis. Operator AG ditulis sendiri tanpa library AG siap pakai (DEAP, PyGAD).
 
-Repositori ini berisi implementasi sistem penjadwalan kuliah otomatis menggunakan **Algoritma Genetika (AG)** yang dibangun dari awal (*from scratch*) tanpa menggunakan library khusus Algoritma Genetika seperti DEAP atau PyGAD.
+- **Tahap 1 (UTS):** AG dasar untuk data skala kecil (`src/genetic_algoritma.py`).
+- **Tahap 2 (UAS):** AG yang dikembangkan untuk data Teknik Informatika UPR: 2 kelas (A dan B), masing-masing 30 mata kuliah semester 1–4 dari Kurikulum OBE 2025, 20 dosen, dan 10 ruang. Mencakup kendala lunak, operator yang diperbaiki, eksperimen terkontrol, pembandingan dengan metode lain, dan aplikasi Streamlit.
 
-Proyek ini dikembangkan untuk memenuhi **Tahap 1 (UTS)** pada mata kuliah Algoritma Genetika.
+## Struktur
 
-Program dirancang untuk menghasilkan jadwal kuliah yang valid tanpa bentrok berdasarkan data skala kecil dengan spesifikasi berikut:
-
-- **20** mata kuliah
-- **8** dosen
-- **5** ruang kuliah dengan kapasitas berbeda
-- **5** hari perkuliahan
-- **5** slot waktu per hari
-
-Program menghasilkan jadwal kuliah, mengekspor jadwal ke file CSV, serta menampilkan grafik konvergensi proses Algoritma Genetika.
-
-## 🚀 Cara Menjalankan Program
-
-### 1. Clone Repository
-
-Jangan lupa menginstall GIT di ```https://git-scm.com/```
-lalu jalankan perintah berikut pada terminal:
-
-```bash
-git clone https://github.com/nevannn99/Kelompok-14.git
-cd Kelompok-14
+```
+Kelompok-14/
+├── src/
+│   ├── genetic_algoritma.py   # Tahap 1 (UTS)
+│   └── uas_ga.py              # Tahap 2 (UAS): data, fitness, operator AG, pembanding
+├── data/
+│   └── dataset_uas.json       # Dataset UAS (dibuat dengan buat_dataset, seed 2026)
+├── experiments/
+│   ├── eksperimen.py          # Penyetelan parameter, ablasi, dan pembandingan (resumable)
+│   ├── analisis.py            # Ringkasan statistik, uji Wilcoxon, grafik, ekspor jadwal
+│   └── hasil/                 # Hasil CSV, ringkasan.md, grafik, jadwal terbaik
+├── app/
+│   └── streamlit_app.py       # Aplikasi unggah data, atur parameter, jalankan AG, unduh jadwal
+├── docs/
+│   └── laporan_uas_draft.md   # Draf laporan UAS
+├── requirements.txt
+└── README.md
 ```
 
-### 2. Instal Dependensi
-
-Pastikan Python sudah terinstal di komputer. Program ini menggunakan library `matplotlib` untuk membuat grafik konvergensi.
-
-Jika file `requirements.txt` tersedia, jalankan:
+## Instalasi
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Jika file tersebut belum tersedia, instal dependensi secara langsung:
+## Cara Menjalankan
+
+**1. Menjalankan AG untuk UAS dari Python:**
+
+```python
+import sys, json
+sys.path.insert(0, "src")
+from uas_ga import Penjadwalan, Konfig, jalankan_ga
+
+prob = Penjadwalan(json.load(open("data/dataset_uas.json")))
+r = jalankan_ga(prob, Konfig(p_mut=0.005), seed=1)
+print(r["fitness"], r["pelanggaran_keras"], r["pelanggaran_lunak"])
+```
+
+**2. Eksperimen** (dapat dihentikan dan dilanjutkan; hasil ditulis ke `experiments/hasil/`):
 
 ```bash
-pip install matplotlib
+python experiments/eksperimen.py tuning --runs 10
+python experiments/eksperimen.py ablasi --runs 10
+python experiments/eksperimen.py banding --runs 30   # seed uji 101-130
 ```
 
-### 3. Jalankan Program
-
-Pastikan terminal berada di direktori utama repositori, kemudian jalankan:
+**3. Analisis dan grafik:**
 
 ```bash
-python src/genetic_algoritma.py
+python experiments/analisis.py
 ```
 
-Program akan menjalankan proses optimasi penjadwalan, melakukan pengujian dengan beberapa seed, dan menampilkan hasilnya di terminal.
+**4. Aplikasi Streamlit:**
 
-**Catatan:** Pastikan nama file, lokasi direktori, dan dependensi sesuai dengan kondisi repositori yang digunakan.
-
-## 🎯 Fitur dan Pemenuhan Ketentuan UTS
-
-Implementasi program mencakup komponen utama Algoritma Genetika untuk menyelesaikan permasalahan optimasi penjadwalan kuliah.
-
-### 1. Pemodelan Masalah
-
-- Menggunakan 20 mata kuliah, 8 dosen, dan 5 ruang kuliah.
-- Menggunakan 5 hari dengan 5 slot waktu per hari.
-- Mempertimbangkan kapasitas ruang kuliah yang berbeda.
-
-### 2. Kendala Penjadwalan (*Hard Constraints*)
-
-Program memeriksa beberapa kendala utama berikut:
-
-- **Bentrok dosen:** Seorang dosen tidak boleh mengajar lebih dari satu mata kuliah pada slot waktu yang sama.
-- **Bentrok ruang:** Satu ruang tidak boleh digunakan oleh lebih dari satu mata kuliah pada slot waktu yang sama.
-- **Bentrok kelas:** Kelas yang sama tidak boleh mengikuti lebih dari satu mata kuliah pada slot waktu yang sama.
-- **Kapasitas ruang:** Kapasitas ruang harus mencukupi jumlah mahasiswa pada mata kuliah yang dijadwalkan.
-
-### 3. Representasi Kromosom
-
-Setiap kromosom merepresentasikan satu kandidat jadwal kuliah. Setiap gen menyimpan pasangan nilai berupa:
-
-- Slot waktu perkuliahan.
-- Ruang kuliah yang digunakan.
-
-Representasi ini memungkinkan setiap individu dalam populasi merepresentasikan satu solusi penjadwalan.
-
-### 4. Fungsi Fitness
-
-Fungsi fitness menggunakan pendekatan berbasis penalti:
-
-\[
-\text{Fitness} = \frac{1}{1 + \text{Total Pelanggaran}}
-\]
-
-Semakin sedikit pelanggaran kendala, semakin tinggi nilai fitness yang diperoleh. Jadwal tanpa pelanggaran memiliki nilai fitness sebesar 1.
-
-### 5. Operator Algoritma Genetika
-
-| Komponen | Metode | Keterangan |
-|---|---|---|
-| Seleksi | Roulette Wheel dan Turnamen | Memilih individu untuk menghasilkan keturunan. |
-| Crossover | Single-Point dan Uniform | Menggabungkan informasi gen dari dua induk. |
-| Mutasi | Mutasi acak per gen | Mengubah nilai gen untuk menjaga variasi populasi. |
-| Elitisme | 2 individu terbaik | Mempertahankan dua individu terbaik ke generasi berikutnya. |
-
-Pada proses utama, program menggunakan **seleksi Turnamen** dan **crossover Uniform**.
-
-### 6. Pengujian Eksperimen
-
-Program menjalankan eksperimen awal minimal 10 kali dengan seed yang berbeda untuk mengamati hasil optimasi dari beberapa percobaan.
-
-Hasil pengujian ditampilkan di terminal untuk membantu mengevaluasi performa Algoritma Genetika.
-
-### 7. Output Program
-
-Program menghasilkan keluaran berikut:
-
-- **Tabel jadwal kuliah:** Menampilkan hasil penjadwalan dalam format tabel.
-- **File CSV:** Menyimpan jadwal terbaik dalam file `jadwal_uts_terbaik.csv`.
-- **Grafik konvergensi:** Menyimpan visualisasi perkembangan nilai fitness selama proses evolusi dalam file `grafik_konvergensi_uts.png`.
-
-## 📁 Struktur Direktori
-
-Struktur direktori proyek direncanakan sebagai berikut:
-
-```text
-Kelompok-14/
-├── src/
-│   └── genetic_algoritma.py
-├── data/
-│   └── Dataset jadwal kuliah untuk pengembangan
-├── experiments/
-│   └── Skrip eksperimen parameter untuk pengembangan
-├── app/
-│   └── Aplikasi antarmuka untuk pengembangan
-├── requirements.txt
-└── README.md
+```bash
+streamlit run app/streamlit_app.py
 ```
 
-**Keterangan direktori:**
+## Model Masalah
 
-- `src/` — Berisi kode utama, meliputi data, fungsi fitness, operator Algoritma Genetika, eksperimen, dan pembuatan output.
-- `data/` — Disiapkan untuk pengembangan lanjutan, seperti penggunaan dataset eksternal.
-- `experiments/` — Disiapkan untuk pengujian dan eksperimen parameter Algoritma Genetika.
-- `app/` — Disiapkan untuk pengembangan antarmuka pengguna menggunakan Streamlit atau Flask.
-- `requirements.txt` — Berisi daftar dependensi Python yang diperlukan.
-- `README.md` — Dokumentasi proyek.
+- **Entitas:** 60 sesi kuliah (30 mata kuliah × 2 kelas), 20 dosen (masing-masing 3 sesi), 10 ruang, 30 slot waktu (5 hari × 6 jam).
+- **Kromosom:** list panjang 60, satu gen per sesi kuliah, berisi pasangan `(slot, ruang)`.
+- **Kendala keras** (bobot 100 per pelanggaran): bentrok dosen, bentrok ruang, bentrok kelas (mahasiswa satu kelas), dan kapasitas ruang kurang.
+- **Kendala lunak** (bobot 1 per pelanggaran): dosen mengajar di luar preferensi waktunya (15 dari 30 slot); ada jeda kosong antara kuliah satu kelas dalam satu hari.
+- **Fitness:** `1 / (1 + 100 × pelanggaran_keras + 1 × pelanggaran_lunak)`.
 
-*Catatan: Sesuaikan struktur di atas dengan file dan folder yang benar-benar tersedia di repositori.*
+## Operator AG
 
-## 👥 Pembagian Tugas Kelompok
+- **Seleksi:** turnamen (k=3) dan roulette wheel.
+- **Crossover:** uniform dan satu titik.
+- **Mutasi:** acak per gen.
+- **Elitisme:** 2 individu terbaik.
+- **Perbaikan (tiga, semuanya diuji ablasi):**
+  1. *Mutasi adaptif:* laju mutasi naik ketika tidak ada perbaikan selama beberapa generasi (maksimum 0,3).
+  2. *Repair operator:* gen yang bentrok dipindahkan ke slot/ruang acak yang tidak menimbulkan bentrok baru.
+  3. *Random immigrants:* 20% individu diganti acak saat populasi stagnan.
+
+## Hasil Ringkas
+
+Hasil lengkap ada di `experiments/hasil/ringkasan.md`. Pembandingan memakai seed uji 101–130, terpisah dari seed penyetelan 1–10. Konfigurasi AG (p_mut = 0,005) dipilih dari penyetelan.
+
+| Metode | Jadwal tanpa bentrok keras | Pelanggaran lunak (rata-rata ± SD) | Waktu rata-rata |
+|---|---|---|---|
+| AG (p_mut = 0,005) | 30/30 | 0,27 ± 0,45 | 5,2 detik |
+| Hill Climbing (budget evaluasi sama) | 30/30 | 11,7 ± 3,6 | 1,2 detik |
+| Simulated Annealing (budget sama) | 30/30 | 29,8 ± 3,1 | 1,2 detik |
+| Greedy | 1/1 | 3 | < 0,1 detik |
+
+Uji Wilcoxon berpasangan (per seed, pelanggaran lunak): AG vs HC p ≈ 1,7 × 10⁻⁶; AG vs SA p ≈ 1,6 × 10⁻⁶; HC vs SA p ≈ 1,7 × 10⁻⁶.
+
+Catatan: versi data sebelumnya (25 dosen) juga menunjukkan AG lebih baik dari HC dan SA, tetapi hasil antarversi data tidak identik. Kesimpulan pembandingan karena itu berlaku untuk dataset ini dan perlu diuji ulang jika data berubah.
+
+## Catatan Keterbatasan
+
+- Dosen pengampu tiap sesi dipilih acak (setiap dosen 3 sesi) karena kurikulum tidak mencantumkannya. Daftar 20 dosen diambil dari 20 nama pertama pada daftar dosen jurusan.
+- Jumlah mahasiswa per kelas (A = 40, B = 35) dan jam perkuliahan (07:00–18:20) adalah asumsi dan perlu disesuaikan dengan data UPR.
+- Jumlah slot 6 jam per hari dipilih karena 30 mata kuliah per kelas tidak muat dalam 25 slot tanpa bentrok.
+- Penyetelan parameter memakai metode satu-faktor-per-waktu, bukan grid faktorial penuh.
+
+## Pembagian Tugas Kelompok
 
 | No. | Anggota | Tanggung Jawab |
 |---|---|---|
-| 1 | Nama 1 | Ketua dan Analis Masalah: pemodelan masalah, kendala, dan data. |
-| 2 | Nama 2 | Programmer Inti AG: representasi kromosom, seleksi, crossover, dan mutasi. |
-| 3 | Nama 3 | Programmer Fitness dan Validasi: fungsi fitness dan pemeriksaan bentrok jadwal. |
-| 4 | Nama 4 | Analis Eksperimen: pengujian minimal 10 kali, analisis hasil, dan grafik konvergensi. |
-| 5 | Nama 5 | Penulis dan Presenter: laporan, slide presentasi, dan dokumentasi README. |
+| 1 | Nama 1 | Ketua dan Analis Masalah |
+| 2 | Nama 2 | Programmer Inti AG |
+| 3 | Nama 3 | Programmer Fitness dan Validasi |
+| 4 | Nama 4 | Analis Eksperimen |
+| 5 | Nama 5 | Penulis dan Presenter |
 
-Ganti `Nama 1` hingga `Nama 5` dengan nama anggota kelompok yang sebenarnya.
-
-## 📌 Tujuan Proyek
-
-Proyek ini bertujuan untuk menerapkan konsep dasar Algoritma Genetika dalam menyelesaikan permasalahan optimasi penjadwalan kuliah, mulai dari representasi kromosom, evaluasi fitness, seleksi, crossover, mutasi, hingga evaluasi hasil eksperimen.
-
-Keberhasilan tahap UTS ditunjukkan melalui kemampuan program menghasilkan **jadwal valid tanpa bentrok** untuk skenario data skala kecil yang telah ditentukan.
-
----
-
-**Mata Kuliah:** Algoritma Genetika  
-**Tahap:** Ujian Tengah Semester (UTS)  
-**Proyek:** Optimasi Penjadwalan Kuliah Menggunakan Algoritma Genetika
+*Ganti "Nama 1" sampai "Nama 5" dengan nama anggota kelompok yang sebenarnya.*

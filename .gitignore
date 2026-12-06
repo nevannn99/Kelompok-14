@@ -1,4 +1,6 @@
 __pycache__/
 *.pyc
-*.csv
 *.png
+!experiments/hasil/*.png
+*.csv
+!experiments/hasil/*.csv
